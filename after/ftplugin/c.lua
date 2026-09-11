@@ -8,11 +8,12 @@ vim.bo.commentstring = "// %s"
 local CFLAGS = "-std=c11 -Wall -Wextra -Wpedantic -g"
 local SAN = "-fsanitize=address,undefined -fno-omit-frame-pointer"
 
-local function has_makefile()
-    return vim.fs.find({ 'Makefile', 'makefile' }, {
+local function makefile_dir()
+    local found = vim.fs.find({ 'Makefile', 'makefile' }, {
         upward = true,
         path = vim.fn.expand('%:p:h'),
-    })[1] ~= nil
+    })[1]
+    return found and vim.fs.dirname(found) or nil
 end
 
 local function outdir()
@@ -36,8 +37,12 @@ end
 
 local function build()
     vim.cmd('update')
-    if has_makefile() then
+    local dir = makefile_dir()
+    if dir then
+        local saved = vim.o.makeprg
+        vim.o.makeprg = 'make -C ' .. vim.fn.fnameescape(dir)
         vim.cmd('make')
+        vim.o.makeprg = saved
         vim.cmd('cwindow')
         return
     end
@@ -48,10 +53,6 @@ end
 
 local function run()
     vim.cmd('update')
-    if has_makefile() then
-        term('make run')
-        return
-    end
     local cmd, bin = compile_cmd(true)
     term(cmd .. ' && ' .. vim.fn.shellescape(bin))
 end
