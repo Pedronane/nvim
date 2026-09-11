@@ -37,6 +37,13 @@ vim.api.nvim_create_autocmd('LspAttach', {
 				vim.lsp.completion.enable(true, client.id, ev.buf, { autotrigger = true })
 			end
 		end
+		local opts = { buffer = ev.buf }
+		vim.keymap.set('n', 'grd', vim.lsp.buf.definition, opts)
+		vim.keymap.set('n', 'grD', vim.lsp.buf.declaration, opts)
+		vim.keymap.set('n', 'K', vim.lsp.buf.hover, opts)
+		vim.keymap.set('n', '<leader>ld', vim.diagnostic.open_float, opts)
+		vim.keymap.set('n', '[d', function() vim.diagnostic.jump({ count = -1 }) end, opts)
+		vim.keymap.set('n', ']d', function() vim.diagnostic.jump({ count = 1 }) end, opts)
 	end,
 })
 
@@ -67,6 +74,16 @@ end)
 
 vim.lsp.enable("lua_ls")
 vim.lsp.enable("intelephense")
+vim.lsp.enable("clangd")
 
 vim.cmd('colorscheme monochrome')
 vim.cmd(":hi statusline guibg=NONE")
+
+vim.diagnostic.config({
+	virtual_text = true,
+	signs = true,
+	underline = true,
+	severity_sort = true,
+})
+
+vim.keymap.set('t', '<Esc><Esc>', '<C-\\><C-n>')
