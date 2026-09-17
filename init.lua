@@ -25,8 +25,16 @@ vim.pack.add({
 	{ src = 'https://github.com/kdheepak/monochrome.nvim' },
 	{ src = 'https://github.com/stevearc/oil.nvim' },
 	{ src = 'https://github.com/echasnovski/mini.pick' },
+	{ src = 'https://github.com/echasnovski/mini.extra' },
 	{ src = 'https://github.com/mason-org/mason.nvim' },
 	{ src = 'https://github.com/folke/zen-mode.nvim' },
+	{ src = 'https://github.com/catppuccin/nvim', name = 'catppuccin' },
+	{ src = 'https://github.com/folke/tokyonight.nvim' },
+	{ src = 'https://github.com/rose-pine/neovim', name = 'rose-pine' },
+	{ src = 'https://github.com/rebelot/kanagawa.nvim' },
+	{ src = 'https://github.com/ellisonleao/gruvbox.nvim' },
+	{ src = 'https://github.com/EdenEast/nightfox.nvim' },
+	{ src = 'https://github.com/neanias/everforest-nvim' },
 })
 
 vim.api.nvim_create_autocmd('LspAttach', {
@@ -50,6 +58,7 @@ vim.api.nvim_create_autocmd('LspAttach', {
 vim.cmd("set completeopt+=noselect")
 
 require "mini.pick".setup()
+require "mini.extra".setup()
 require "oil".setup()
 require "mason".setup()
 require "zen-mode".setup()
@@ -76,8 +85,61 @@ vim.lsp.enable("lua_ls")
 vim.lsp.enable("intelephense")
 vim.lsp.enable("clangd")
 
-vim.cmd('colorscheme monochrome')
-vim.cmd(":hi statusline guibg=NONE")
+local themes = {
+	'matugen',
+	'monochrome',
+	'catppuccin-mocha', 'catppuccin-macchiato', 'catppuccin-frappe', 'catppuccin-latte',
+	'tokyonight-night', 'tokyonight-storm', 'tokyonight-moon', 'tokyonight-day',
+	'rose-pine-main', 'rose-pine-moon', 'rose-pine-dawn',
+	'kanagawa-wave', 'kanagawa-dragon', 'kanagawa-lotus',
+	'gruvbox',
+	'nightfox', 'carbonfox', 'nordfox', 'terafox', 'duskfox', 'dawnfox',
+	'everforest',
+	'habamax', 'retrobox', 'sorbet', 'unokai',
+}
+local theme_file = vim.fn.stdpath('state') .. '/colorscheme'
+
+vim.api.nvim_create_autocmd('ColorScheme', {
+	callback = function(ev)
+		vim.cmd("hi statusline guibg=NONE")
+		if not vim.g.theme_previewing then
+			vim.fn.writefile({ ev.match }, theme_file)
+		end
+	end,
+})
+
+vim.keymap.set('n', '<leader>t', function()
+	vim.g.theme_previewing = true
+	MiniExtra.pickers.colorschemes({ names = themes }, {
+		source = {
+			name = 'Temi',
+			choose = function(item)
+				vim.g.theme_previewing = false
+				vim.schedule(function() vim.cmd.colorscheme(item) end)
+			end,
+		},
+	})
+	vim.g.theme_previewing = false
+end)
+
+local saved = vim.fn.filereadable(theme_file) == 1 and vim.fn.readfile(theme_file)[1] or 'monochrome'
+if not pcall(vim.cmd.colorscheme, saved) then
+	vim.cmd.colorscheme('monochrome')
+end
+
+local matugen_dir = vim.fn.expand('~/.local/state/quickshell/user/generated')
+local matugen_watch = vim.uv.new_fs_event()
+local matugen_timer = vim.uv.new_timer()
+if matugen_watch and matugen_timer and vim.uv.fs_stat(matugen_dir) then
+	matugen_watch:start(matugen_dir, {}, function(_, filename)
+		if filename ~= 'colors.json' then return end
+		matugen_timer:start(200, 0, vim.schedule_wrap(function()
+			if vim.g.colors_name == 'matugen' then
+				vim.cmd.colorscheme('matugen')
+			end
+		end))
+	end)
+end
 
 vim.diagnostic.config({
 	virtual_text = true,
