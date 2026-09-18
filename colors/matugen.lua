@@ -15,8 +15,10 @@ if not ok or type(c) ~= 'table' then
 	return
 end
 
+local kitty = read(dir .. '/terminal/kitty-theme.conf') or ''
+
 local term = {}
-for n, hex in (read(dir .. '/terminal/kitty-theme.conf') or ''):gmatch('color(%d+)%s+(#%x+)') do
+for n, hex in kitty:gmatch('color(%d+)%s+(#%x+)') do
 	term[tonumber(n)] = hex
 end
 local function t(n, fallback) return term[n] or fallback end
@@ -24,6 +26,31 @@ local function t(n, fallback) return term[n] or fallback end
 local function luminance(hex)
 	local r, g, b = tonumber(hex:sub(2, 3), 16), tonumber(hex:sub(4, 5), 16), tonumber(hex:sub(6, 7), 16)
 	return (0.299 * r + 0.587 * g + 0.114 * b) / 255
+end
+
+local function rgb(hex)
+	return tonumber(hex:sub(2, 3), 16), tonumber(hex:sub(4, 5), 16), tonumber(hex:sub(6, 7), 16)
+end
+
+local kitty_bg = ('\n' .. kitty):match('\nbackground%s+(#%x%x%x%x%x%x)')
+if kitty_bg then
+	local kr, kg, kb = rgb(kitty_bg)
+	local br, bg, bb = rgb(c.background)
+	local dr, dg, db = kr - br, kg - bg, kb - bb
+	local function clamp(v) return math.min(255, math.max(0, v)) end
+	local surfaces = {
+		'background', 'surface', 'surface_dim', 'surface_bright',
+		'surface_container_lowest', 'surface_container_low', 'surface_container',
+		'surface_container_high', 'surface_container_highest',
+	}
+	for _, key in ipairs(surfaces) do
+		if type(c[key]) == 'string' then
+			local r, g, b = rgb(c[key])
+			c[key] = string.format('#%02x%02x%02x', clamp(r + dr), clamp(g + dg), clamp(b + db))
+		end
+	end
+	c.background = kitty_bg
+	c.surface = kitty_bg
 end
 
 vim.cmd('hi clear')
