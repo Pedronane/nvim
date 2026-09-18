@@ -9,6 +9,7 @@ vim.o.smartindent = true
 vim.o.ignorecase = true
 vim.o.tabstop = 2
 vim.o.swapfile = false
+vim.o.undofile = true
 vim.o.winborder = "rounded"
 vim.opt.guicursor = "n-v-c-i:block"
 vim.g.mapleader = " "
@@ -16,8 +17,8 @@ vim.g.mapleader = " "
 vim.keymap.set('n', '<leader>o', ':update<CR> :source<CR>')
 vim.keymap.set('n', '<leader>w', ':write<CR>')
 vim.keymap.set('n', '<leader>q', ':quit<CR>')
-vim.keymap.set({ 'n', 'v', 'x' }, '<leader>y', '"+y<CR>')
-vim.keymap.set({ 'n', 'v', 'x' }, '<leader>d', '"+d<CR>')
+vim.keymap.set({ 'n', 'v', 'x' }, '<leader>y', '"+y')
+vim.keymap.set({ 'n', 'v', 'x' }, '<leader>d', '"+d')
 vim.keymap.set({ 'n', 'v', 'x' }, '<leader>s', ':e #<CR>')
 vim.keymap.set({ 'n', 'v', 'x' }, '<leader>S', ':sf #<CR>')
 
@@ -27,6 +28,8 @@ vim.pack.add({
 	{ src = 'https://github.com/echasnovski/mini.pick' },
 	{ src = 'https://github.com/echasnovski/mini.extra' },
 	{ src = 'https://github.com/mason-org/mason.nvim' },
+	{ src = 'https://github.com/neovim/nvim-lspconfig' },
+	{ src = 'https://github.com/nvim-treesitter/nvim-treesitter', version = 'main' },
 	{ src = 'https://github.com/folke/zen-mode.nvim' },
 	{ src = 'https://github.com/catppuccin/nvim', name = 'catppuccin' },
 	{ src = 'https://github.com/folke/tokyonight.nvim' },
@@ -56,6 +59,25 @@ vim.api.nvim_create_autocmd('LspAttach', {
 })
 
 vim.cmd("set completeopt+=noselect")
+
+require "nvim-treesitter".setup()
+
+local ts_langs = {
+	'c', 'cpp', 'lua', 'vim', 'vimdoc', 'query', 'bash', 'php',
+	'python', 'json', 'html', 'css', 'markdown', 'markdown_inline',
+}
+local ts_missing = vim.tbl_filter(function(lang)
+	return #vim.api.nvim_get_runtime_file('parser/' .. lang .. '.*', false) == 0
+end, ts_langs)
+if #ts_missing > 0 and vim.fn.executable('tree-sitter') == 1 then
+	require "nvim-treesitter".install(ts_missing)
+end
+
+vim.api.nvim_create_autocmd('FileType', {
+	callback = function(ev)
+		pcall(vim.treesitter.start, ev.buf)
+	end,
+})
 
 require "mini.pick".setup()
 require "mini.extra".setup()
@@ -101,7 +123,8 @@ local theme_file = vim.fn.stdpath('state') .. '/colorscheme'
 
 vim.api.nvim_create_autocmd('ColorScheme', {
 	callback = function(ev)
-		vim.cmd("hi statusline guibg=NONE")
+		vim.cmd('hi statusline guibg=NONE')
+		vim.cmd('hi statuslinenc guibg=NONE')
 		if not vim.g.theme_previewing then
 			vim.fn.writefile({ ev.match }, theme_file)
 		end
