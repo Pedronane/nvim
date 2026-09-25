@@ -14,6 +14,7 @@ vim.o.winborder = "rounded"
 vim.opt.guicursor = "n-v-c-i:block"
 vim.g.mapleader = " "
 
+vim.keymap.set('i', 'jj', '<Esc>')
 vim.keymap.set('n', '<leader>o', ':update<CR> :source<CR>')
 vim.keymap.set('n', '<leader>w', ':write<CR>')
 vim.keymap.set('n', '<leader>q', ':quit<CR>')
@@ -27,6 +28,9 @@ vim.pack.add({
 	{ src = 'https://github.com/stevearc/oil.nvim' },
 	{ src = 'https://github.com/echasnovski/mini.pick' },
 	{ src = 'https://github.com/echasnovski/mini.extra' },
+	{ src = 'https://github.com/nvim-mini/mini.completion' },
+	{ src = 'https://github.com/nvim-mini/mini.pairs' },
+	{ src = 'https://github.com/nvim-mini/mini.keymap' },
 	{ src = 'https://github.com/mason-org/mason.nvim' },
 	{ src = 'https://github.com/neovim/nvim-lspconfig' },
 	{ src = 'https://github.com/nvim-treesitter/nvim-treesitter', version = 'main' },
@@ -42,12 +46,6 @@ vim.pack.add({
 
 vim.api.nvim_create_autocmd('LspAttach', {
 	callback = function(ev)
-		local client = vim.lsp.get_client_by_id(ev.data.client_id)
-		if client then
-			if client:supports_method('textDocument/completion') then
-				vim.lsp.completion.enable(true, client.id, ev.buf, { autotrigger = true })
-			end
-		end
 		local opts = { buffer = ev.buf }
 		vim.keymap.set('n', 'grd', vim.lsp.buf.definition, opts)
 		vim.keymap.set('n', 'grD', vim.lsp.buf.declaration, opts)
@@ -58,7 +56,17 @@ vim.api.nvim_create_autocmd('LspAttach', {
 	end,
 })
 
-vim.cmd("set completeopt+=noselect")
+vim.o.completeopt = 'menuone,noselect,fuzzy'
+
+require "mini.completion".setup()
+require "mini.pairs".setup()
+vim.lsp.config('*', { capabilities = MiniCompletion.get_lsp_capabilities() })
+
+local map_multistep = require "mini.keymap".map_multistep
+map_multistep('i', '<Tab>', { 'pmenu_next' })
+map_multistep('i', '<S-Tab>', { 'pmenu_prev' })
+map_multistep('i', '<CR>', { 'pmenu_accept', 'minipairs_cr' })
+map_multistep('i', '<BS>', { 'minipairs_bs' })
 
 require "nvim-treesitter".setup()
 
