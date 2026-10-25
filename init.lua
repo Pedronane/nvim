@@ -42,6 +42,7 @@ vim.pack.add({
 	{ src = 'https://github.com/ellisonleao/gruvbox.nvim' },
 	{ src = 'https://github.com/EdenEast/nightfox.nvim' },
 	{ src = 'https://github.com/neanias/everforest-nvim' },
+	{ src = 'https://github.com/Mofiqul/dracula.nvim' },
 })
 
 vim.api.nvim_create_autocmd('LspAttach', {
@@ -125,6 +126,7 @@ local themes = {
 	'gruvbox',
 	'nightfox', 'carbonfox', 'nordfox', 'terafox', 'duskfox', 'dawnfox',
 	'everforest',
+	'dracula', 'dracula-soft',
 	'habamax', 'retrobox', 'sorbet', 'unokai',
 }
 local theme_file = vim.fn.stdpath('state') .. '/colorscheme'
