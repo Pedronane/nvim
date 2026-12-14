@@ -60,17 +60,23 @@ end
 local function memcheck()
     vim.cmd('update')
     local cmd, bin = compile_cmd(false)
-    term(cmd .. ' && valgrind --leak-check=full --show-leak-kinds=all --track-origins=yes ' .. vim.fn.shellescape(bin))
+    if vim.fn.executable('valgrind') == 1 then
+        term(cmd .. ' && valgrind --leak-check=full --show-leak-kinds=all --track-origins=yes ' .. vim.fn.shellescape(bin))
+    else
+        -- macOS su Apple Silicon: niente valgrind, c'è leaks
+        term(cmd .. ' && MallocStackLogging=1 leaks --atExit -- ' .. vim.fn.shellescape(bin))
+    end
 end
 
 local function debugger()
     vim.cmd('update')
     local cmd, bin = compile_cmd(false)
-    term(cmd .. ' && gdb -q ' .. vim.fn.shellescape(bin))
+    local dbg = vim.fn.executable('gdb') == 1 and 'gdb -q ' or 'lldb ' -- macOS: niente gdb
+    term(cmd .. ' && ' .. dbg .. vim.fn.shellescape(bin))
 end
 
 local opts = { buffer = true }
 vim.keymap.set('n', '<leader>cb', build, vim.tbl_extend('force', opts, { desc = 'C: compila' }))
 vim.keymap.set('n', '<leader>cr', run, vim.tbl_extend('force', opts, { desc = 'C: compila e esegui' }))
-vim.keymap.set('n', '<leader>cm', memcheck, vim.tbl_extend('force', opts, { desc = 'C: valgrind' }))
-vim.keymap.set('n', '<leader>cd', debugger, vim.tbl_extend('force', opts, { desc = 'C: gdb' }))
+vim.keymap.set('n', '<leader>cm', memcheck, vim.tbl_extend('force', opts, { desc = 'C: memoria (valgrind o leaks)' }))
+vim.keymap.set('n', '<leader>cd', debugger, vim.tbl_extend('force', opts, { desc = 'C: debugger (gdb o lldb)' }))
